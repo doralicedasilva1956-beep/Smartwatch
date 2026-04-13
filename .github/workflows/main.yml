@@ -1,0 +1,141 @@
+# 1. Criar pastas do projeto Android
+mkdir -p .github/workflows
+mkdir -p app/src/main/java/com/d20/watchface
+mkdir -p app/src/main/res/layout
+
+# 2. Criar o Workflow do GitHub (main.yml) para gerar o APK v7a
+cat <<EOF > .github/workflows/main.yml
+name: Build D20 Watchface
+on: [push]
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Setup Java
+        uses: actions/setup-java@v4
+        with:
+          java-version: '17'
+          distribution: 'temurin'
+      - name: Build APK (armeabi-v7a / Android 8.0)
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug
+      - name: Salvar APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: D20-App-v7a
+          path: app/build/outputs/apk/debug/*.apk
+EOF
+
+# 3. Criar o Gradle com as especificações técnicas (Android 8.0 / v7a)
+cat <<EOF > app/build.gradle
+apply plugin: 'com.android.application'
+android {
+    compileSdkVersion 34
+    defaultConfig {
+        applicationId "com.d20.watchface"
+        minSdkVersion 26 // Android 8.0 (Oreo)
+        targetSdkVersion 34
+        versionCode 1
+        versionName "1.0"
+        ndk { abiFilters "armeabi-v7a" }
+    }
+}
+EOF
+
+# 4. Criar a Interface do App (Watchface Analógica + Digital + Bateria)
+cat <<EOF > app/src/main/res/layout/activity_main.xml
+<RelativeLayout xmlns:android="http://android.com"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="#000000"
+    android:padding="20dp">
+
+    <!-- Interface do Relógio Analógico -->
+    <AnalogClock
+        android:id="@+id/analogClock"
+        android:layout_width="200dp"
+        android:layout_height="200dp"
+        android:layout_centerHorizontal="true" />
+
+    <!-- Horário Digital -->
+    <TextClock
+        android:id="@+id/digitalClock"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_below="@id/analogClock"
+        android:layout_centerHorizontal="true"
+        android:format12Hour="hh:mm:ss a"
+        android:textColor="#FFFFFF"
+        android:textSize="30sp" />
+
+    <!-- Ano e Bateria -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_alignParentBottom="true"
+        android:orientation="horizontal"
+        android:gravity="center">
+        
+        <TextView
+            android:id="@+id/txtYear"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="ANO: 2024"
+            android:textColor="#00FF00"
+            android:padding="10dp""")/>>
+
+        <TextView
+            android:id="@+id/txtBattery"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="BATERIA: 100%"
+            android:textColor="#00FF00" 
+            android:padding="10dp""")/>>
+    </LinearLayout>
+
+    <Button
+        android:id="@+id/btnConnect"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_above="@id/digitalClock"
+        android:text="CONECTAR D20 (SEM LOGIN)" />
+
+</RelativeLayout>
+EOF
+
+# 5. Criar o Código Java (MainActivity.java)
+cat <<EOF > app/src/main/java/com/d20/watchface/MainActivity.java
+package com.d20.watchface;
+
+import android.app.Activity;
+import android.os.Bundle;
+import android.widget.Button;
+import android.widget.TextView;
+import android.widget.Toast;
+import java.util.Calendar;
+
+public class MainActivity extends Activity {
+    @Override
+    protected void onCreate(Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+        setContentView(R.layout.activity_main);
+
+        TextView txtYear = findViewById(R.id.txtYear);
+        Button btnConnect = findViewById(R.id.btnConnect);
+
+        // Define o ano atual dinamicamente
+        int year = Calendar.getInstance().get(Calendar.YEAR);
+        txtYear.setText("ANO: " + year);
+
+        // Lógica simples de conexão (Simulando protocolo D20/FitPro)
+        btnConnect.setOnClickListener(v -> {
+            Toast.makeText(this, "Buscando D20 via Bluetooth LE...", Toast.LENGTH_LONG).show();
+            // Aqui o app iniciaria o scan BLE sem pedir login
+        });
+    }
+}
+EOF
+
+echo "Projeto D20 estruturado! Envie para o GitHub para compilar o APK."
